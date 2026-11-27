@@ -1,0 +1,42 @@
+name: mcp-agent-tools
+
+# Shared hardening for every service (YAML anchor).
+x-hardening: &hardening
+  image: mcp-agent-tools:latest
+  env_file:
+    - path: .env          # OPENAI_API_KEY (and optional OPENAI_MODEL); never baked into the image
+      required: false     # without it, the UI still runs (inspector + direct security probes)
+  read_only: true         # immutable root filesystem
+  tmpfs:
+    - /tmp
+    - /home/app           # Streamlit writes small files under $HOME
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  mem_limit: 1g           # backstop against memory exhaustion (see audit S3/M2)
+  pids_limit: 256
+
+services:
+  # Streamlit operator console: http://localhost:8501
+  ui:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      # Bind to the host's loopback only: the console spends your OpenAI key,
+      # so it must not be reachable from the LAN/Internet (audit finding U1).
+      - "127.0.0.1:${UI_PORT:-8501}:8501"   # override host port: UI_PORT=8600 docker compose up
+    restart: unless-stopped
+
+  # Interactive CLI agent: docker compose run --rm agent
+  #                   or: docker compose run --rm agent "What's the total of order 4492?"
+  agent:
+    <<: *hardening
+    profiles: [cli]
+    entrypoint: ["python", "-m", "src.client.agent_loop"]
+    command: []
+    stdin_open: true
+    tty: true
+    healthcheck:
+      disable: true

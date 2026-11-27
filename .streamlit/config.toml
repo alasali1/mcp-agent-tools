@@ -1,0 +1,10 @@
+# Security: bind to loopback only. Streamlit defaults to all interfaces, which exposed
+# the console (and the server-side OPENAI_API_KEY it spends) to the LAN/Internet.
+[server]
+address = "localhost"
+headless = false
+enableXsrfProtection = true
+enableCORS = true
+
+[browser]
+gatherUsageStats = false

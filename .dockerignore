@@ -1,0 +1,28 @@
+# Secrets: never send to the build context or bake into an image.
+# The API key is injected at runtime via compose `env_file` / `docker run -e`.
+.env
+.env.*
+
+# Local environments and caches
+.venv
+**/__pycache__
+**/*.py[oc]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# The database is rebuilt inside the image by seed_db.py
+data/*.db
+
+# VCS, editors, archives, docs not needed at runtime
+.git
+.gitignore
+.idea
+.vscode
+*.zip
+ai_prompt_log.md
+
+# Docker files themselves
+Dockerfile
+.dockerignore
+compose.yaml
